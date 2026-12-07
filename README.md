@@ -11,7 +11,7 @@ I made a stupid version for both Chromium browsers and Firefox! 🌐🦊
 ---
 
 ### 🌐 Chromium version specs
-Current version = 1.1
+Current version = 1.1.1
 
 * 4K Meme Group Photo wallpaper bundled
 * Raw Comic Sans MS TTF file bundled
@@ -21,7 +21,8 @@ Current version = 1.1
 * Quick links stack
 * Settings panel where you can upload your own wallpapers, manage quick links, and other shit
 * Bundled wallpapers folder with loads of wallpapers made by me (new feature from version 1.1)
-* Deranged Toybox panel with more toys coming soon 
+* Deranged Toybox panel with more toys coming soon
+* Fixed a few shitty bugs
 
 ### Current toys available
 

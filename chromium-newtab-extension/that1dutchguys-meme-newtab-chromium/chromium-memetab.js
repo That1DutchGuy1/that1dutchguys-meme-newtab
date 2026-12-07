@@ -68,7 +68,6 @@ const DEFAULT_LINKS = [
 function addPixelOutline(src, strokeColor = '#000000', strokeWidth = 1.5) {
   return new Promise(resolve => {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
 
     img.onload = () => {
       try {

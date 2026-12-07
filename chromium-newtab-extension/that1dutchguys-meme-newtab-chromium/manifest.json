@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "That1DutchGuy's Meme New Tab",
-  "version": "3.1",
+  "version": "1.1.1",
   "description": "Mah boi, this new tab extension is what all true memers strive for!",
 
   "chrome_url_overrides": {
