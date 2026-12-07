@@ -11,7 +11,7 @@ I made a stupid version for both Chromium browsers and Firefox! 🌐🦊
 ---
 
 ### 🌐 Chromium version specs
-Current version = 1.2.1
+Current version = 1.2.2
 
 * 4K Meme Group Photo wallpaper bundled
 * Raw Comic Sans MS TTF file bundled
@@ -25,6 +25,7 @@ Current version = 1.2.1
 * Fixed a few shitty bugs (1.1.1 patch)
 * Added the Meme Music Player (new feature from version 1.2.0)
 * Added a miniplayer so that you can still do other shit while listening to music (added in 1.2.1)
+* Added a loop button to the Meme Music Player lol (added in 1.2.2)
 
 ### Current toys available
 

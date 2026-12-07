@@ -80,7 +80,8 @@
 .mmp-skip,
 .mmp-play,
 .mmp-mute,
-.mmp-stop {
+.mmp-stop,
+.mmp-loop {
   flex: 0 0 auto;
   border: 2px solid #fff;
   color: #fff;
@@ -96,7 +97,8 @@
 .mmp-skip:hover,
 .mmp-play:hover,
 .mmp-mute:hover,
-.mmp-stop:hover {
+.mmp-stop:hover,
+.mmp-loop:hover {
   transform: scale(1.12);
   filter: brightness(1.35) saturate(1.5);
   box-shadow: 0 0 16px #00eaff, 0 0 26px #ff00dc;
@@ -307,9 +309,23 @@
   font-size: 20px;
 }
 
+.mmp-loop {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 19px;
+}
+
+.mmp-loop.is-looping {
+  border-color: #eaff00;
+  background: linear-gradient(135deg, #00a83b, #b6e900, #00c853);
+  box-shadow: 0 0 12px #d6ff00, 0 0 22px #00ff88, inset 0 0 8px #fff8;
+}
+
 .mmp-stop:disabled,
 .mmp-skip:disabled,
-.mmp-play:disabled {
+.mmp-play:disabled,
+.mmp-loop:disabled {
   cursor: not-allowed;
   filter: grayscale(0.7);
   opacity: 0.45;

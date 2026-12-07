@@ -31,6 +31,7 @@ let _muteButton = null;
 let _previousButton = null;
 let _nextButton = null;
 let _stopButton = null;
+let _loopButton = null;
 let _files = [];
 let _currentIndex = -1;
 let _trackRequest = 0;
@@ -123,6 +124,11 @@ function updateAudioControls() {
   _previousButton.disabled = _currentIndex <= 0;
   _nextButton.disabled = _currentIndex < 0 || _currentIndex >= _files.length - 1;
   _stopButton.disabled = _currentIndex === -1;
+  _loopButton.classList.toggle('is-looping', _audio.loop);
+  _loopButton.title = _audio.loop ? 'Stop looping track' : 'Loop track';
+  _loopButton.setAttribute('aria-label', _loopButton.title);
+  _loopButton.setAttribute('aria-pressed', String(_audio.loop));
+  _loopButton.disabled = _currentIndex === -1;
 }
 
 function togglePlayback() {
@@ -181,6 +187,7 @@ function stopAndClear() {
   ++_trackRequest;
   _playbackMessageRequest = -1;
   _audio.pause();
+  _audio.loop = false;
   _audio.removeAttribute('src');
   _audio.load();
   releaseAudioUrl();
@@ -351,8 +358,17 @@ function buildPlayer(container) {
   _stopButton.title = 'Stop and clear player';
   _stopButton.setAttribute('aria-label', 'Stop and clear player');
   _stopButton.addEventListener('click', stopAndClear, { signal: _events.signal });
+  _loopButton = makeElement('button', 'mmp-loop', '🔁');
+  _loopButton.type = 'button';
+  _loopButton.title = 'Loop track';
+  _loopButton.setAttribute('aria-label', 'Loop track');
+  _loopButton.setAttribute('aria-pressed', 'false');
+  _loopButton.addEventListener('click', () => {
+    _audio.loop = !_audio.loop;
+    updateAudioControls();
+  }, { signal: _events.signal });
   const transport = makeElement('div', 'mmp-transport');
-  transport.append(_previousButton, _playButton, _nextButton, _stopButton);
+  transport.append(_previousButton, _playButton, _nextButton, _loopButton, _stopButton);
   const progressRow = makeElement('div', 'mmp-progress-row');
   _currentTime = makeElement('span', 'mmp-time', '0:00');
   _seekInput = makeElement('input', 'mmp-range mmp-seek');
@@ -500,6 +516,7 @@ const musicPlayerToy = {
     _previousButton = null;
     _nextButton = null;
     _stopButton = null;
+    _loopButton = null;
     _files = [];
     _currentIndex = -1;
     _trackRequest++;
