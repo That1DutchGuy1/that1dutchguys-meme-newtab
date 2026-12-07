@@ -43,6 +43,13 @@ export const TOY_REGISTRY = [
     iconPath:    'toys/linux-terminal/linux-icon.png',
     scriptPath:  'toys/linux-terminal/linux-terminal-toy.js',
   },
+  {
+    id:          'meme-music-player',
+    label:       'Meme Music Player',
+    description: 'A rainbow-powered player for your local music files.',
+    iconPath:    'toys/meme-music-player/meme-music-player-icon.png',
+    scriptPath:  'toys/meme-music-player/meme-music-player-toy.js',
+  },
   // ← drop future toys here, they'll auto-appear in the panel
 ];
 
