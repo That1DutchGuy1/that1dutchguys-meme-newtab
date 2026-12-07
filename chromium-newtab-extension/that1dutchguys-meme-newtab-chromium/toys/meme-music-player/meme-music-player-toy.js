@@ -9,6 +9,7 @@ const SUPPORTED_EXTENSIONS = /\.(mp3|wav|ogg|flac)$/i;
 
 let _styleEl = null;
 let _wrapper = null;
+let _playerPanel = null;
 let _killSelf = null;
 let _events = null;
 let _audio = null;
@@ -19,6 +20,9 @@ let _artist = null;
 let _album = null;
 let _queueList = null;
 let _playButton = null;
+let _miniPlayButton = null;
+let _miniTitle = null;
+let _minimizeButton = null;
 let _seekInput = null;
 let _currentTime = null;
 let _duration = null;
@@ -98,8 +102,12 @@ function updateAudioControls() {
   const duration = Number.isFinite(_audio.duration) ? _audio.duration : 0;
   const progress = duration ? (_audio.currentTime / duration) * 1000 : 0;
   _playButton.textContent = _audio.paused ? '▶' : '⏸';
+  _miniPlayButton.textContent = _playButton.textContent;
   _playButton.title = _audio.paused ? 'Play' : 'Pause';
   _playButton.setAttribute('aria-label', _playButton.title);
+  _miniPlayButton.title = _playButton.title;
+  _miniPlayButton.setAttribute('aria-label', _playButton.title);
+  _miniTitle.textContent = _currentIndex === -1 ? 'Nothing playing' : _title.textContent;
   _seekInput.value = String(progress);
   _seekInput.style.setProperty('--mmp-progress', `${progress / 10}%`);
   _seekInput.disabled = duration === 0;
@@ -115,6 +123,58 @@ function updateAudioControls() {
   _previousButton.disabled = _currentIndex <= 0;
   _nextButton.disabled = _currentIndex < 0 || _currentIndex >= _files.length - 1;
   _stopButton.disabled = _currentIndex === -1;
+}
+
+function togglePlayback() {
+  if (_audio.paused) {
+    _audio.play().catch(() => showStatus('Playback could not start. Press play to try again.'));
+  } else {
+    _audio.pause();
+  }
+}
+
+function setMinimized(minimized) {
+  _wrapper.classList.toggle('is-minimized', minimized);
+  _playerPanel.style.left = '';
+  _playerPanel.style.top = '';
+  _playerPanel.style.right = '';
+  _playerPanel.style.bottom = '';
+  _playerPanel.style.transform = '';
+  _minimizeButton.textContent = minimized ? '□' : '—';
+  _minimizeButton.title = minimized ? 'Restore player' : 'Minimize player';
+  _minimizeButton.setAttribute('aria-label', _minimizeButton.title);
+}
+
+function makeDraggable(handle, panel) {
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    const bounds = panel.getBoundingClientRect();
+    panel.style.left = `${bounds.left}px`;
+    panel.style.top = `${bounds.top}px`;
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+    panel.style.transform = 'none';
+    panel.dataset.dragX = String(event.clientX);
+    panel.dataset.dragY = String(event.clientY);
+    panel.dataset.dragLeft = String(bounds.left);
+    panel.dataset.dragTop = String(bounds.top);
+    handle.classList.add('is-dragging');
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }, { signal: _events.signal });
+  handle.addEventListener('pointermove', event => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    const left = Number(panel.dataset.dragLeft) + event.clientX - Number(panel.dataset.dragX);
+    const top = Number(panel.dataset.dragTop) + event.clientY - Number(panel.dataset.dragY);
+    panel.style.left = `${Math.max(0, Math.min(Math.max(0, window.innerWidth - panel.offsetWidth), left))}px`;
+    panel.style.top = `${Math.max(0, Math.min(Math.max(0, window.innerHeight - panel.offsetHeight), top))}px`;
+  }, { signal: _events.signal });
+  const stopDragging = event => {
+    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    handle.classList.remove('is-dragging');
+  };
+  handle.addEventListener('pointerup', stopDragging, { signal: _events.signal });
+  handle.addEventListener('pointercancel', stopDragging, { signal: _events.signal });
 }
 
 function stopAndClear() {
@@ -168,6 +228,7 @@ async function playTrack(index) {
     _title.textContent = metadata.title || file.name.replace(/\.[^.]+$/, '');
     _artist.textContent = metadata.artist || 'Unknown artist';
     _album.textContent = metadata.album || 'Unknown album';
+    updateAudioControls();
     _artwork.alt = `${_title.textContent} album art`;
     setArtwork(metadata.picture);
     if (_playbackMessageRequest !== request) showStatus(`Now loaded · ${file.name}`);
@@ -199,6 +260,7 @@ function buildPlayer(container) {
   const wrapper = makeElement('div', 'mmp-overlay');
   wrapper.id = 'toy-meme-music-player-wrapper';
   const panel = makeElement('section', 'mmp-player');
+  _playerPanel = panel;
   panel.setAttribute('aria-label', 'Meme Music Player');
 
   const header = makeElement('header', 'mmp-header');
@@ -211,35 +273,38 @@ function buildPlayer(container) {
     if (_killSelf) _killSelf();
     else musicPlayerToy.unmount();
   }, { signal: _events.signal });
-  header.append(heading, closeButton);
+  _minimizeButton = makeElement('button', 'mmp-minimize', '—');
+  _minimizeButton.type = 'button';
+  _minimizeButton.title = 'Minimize player';
+  _minimizeButton.setAttribute('aria-label', 'Minimize player');
+  _minimizeButton.addEventListener('click', () => setMinimized(true), { signal: _events.signal });
+  const headerActions = makeElement('div', 'mmp-header-actions');
+  headerActions.append(_minimizeButton, closeButton);
+  header.append(heading, headerActions);
+  makeDraggable(header, panel);
 
-  header.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('button')) return;
-    const bounds = panel.getBoundingClientRect();
-    panel.style.left = `${bounds.left}px`;
-    panel.style.top = `${bounds.top}px`;
-    panel.style.transform = 'none';
-    panel.dataset.dragX = String(event.clientX);
-    panel.dataset.dragY = String(event.clientY);
-    panel.dataset.dragLeft = String(bounds.left);
-    panel.dataset.dragTop = String(bounds.top);
-    header.classList.add('is-dragging');
-    header.setPointerCapture(event.pointerId);
-    event.preventDefault();
+  const miniBar = makeElement('div', 'mmp-mini-bar');
+  _miniTitle = makeElement('span', 'mmp-mini-title', 'Nothing playing');
+  _miniPlayButton = makeElement('button', 'mmp-mini-play', '▶');
+  _miniPlayButton.type = 'button';
+  _miniPlayButton.title = 'Play';
+  _miniPlayButton.setAttribute('aria-label', 'Play');
+  _miniPlayButton.addEventListener('click', togglePlayback, { signal: _events.signal });
+  const restoreButton = makeElement('button', 'mmp-mini-action', '↗');
+  restoreButton.type = 'button';
+  restoreButton.title = 'Restore player';
+  restoreButton.setAttribute('aria-label', 'Restore player');
+  restoreButton.addEventListener('click', () => setMinimized(false), { signal: _events.signal });
+  const miniCloseButton = makeElement('button', 'mmp-mini-action mmp-mini-close', '✕');
+  miniCloseButton.type = 'button';
+  miniCloseButton.title = 'Close music player';
+  miniCloseButton.setAttribute('aria-label', 'Close music player');
+  miniCloseButton.addEventListener('click', () => {
+    if (_killSelf) _killSelf();
+    else musicPlayerToy.unmount();
   }, { signal: _events.signal });
-  header.addEventListener('pointermove', event => {
-    if (!header.hasPointerCapture(event.pointerId)) return;
-    const left = Number(panel.dataset.dragLeft) + event.clientX - Number(panel.dataset.dragX);
-    const top = Number(panel.dataset.dragTop) + event.clientY - Number(panel.dataset.dragY);
-    panel.style.left = `${Math.max(0, Math.min(Math.max(0, window.innerWidth - panel.offsetWidth), left))}px`;
-    panel.style.top = `${Math.max(0, Math.min(Math.max(0, window.innerHeight - panel.offsetHeight), top))}px`;
-  }, { signal: _events.signal });
-  const stopDragging = event => {
-    if (header.hasPointerCapture(event.pointerId)) header.releasePointerCapture(event.pointerId);
-    header.classList.remove('is-dragging');
-  };
-  header.addEventListener('pointerup', stopDragging, { signal: _events.signal });
-  header.addEventListener('pointercancel', stopDragging, { signal: _events.signal });
+  miniBar.append(_miniTitle, _miniPlayButton, restoreButton, miniCloseButton);
+  makeDraggable(miniBar, panel);
 
   const dropArea = makeElement('div', 'mmp-drop-area');
   dropArea.setAttribute('aria-label', 'Drop supported audio files here');
@@ -270,13 +335,7 @@ function buildPlayer(container) {
   _playButton.type = 'button';
   _playButton.title = 'Play';
   _playButton.setAttribute('aria-label', 'Play');
-  _playButton.addEventListener('click', () => {
-    if (_audio.paused) {
-      _audio.play().catch(() => showStatus('Playback could not start. Press play to try again.'));
-    } else {
-      _audio.pause();
-    }
-  }, { signal: _events.signal });
+  _playButton.addEventListener('click', togglePlayback, { signal: _events.signal });
   _audio = makeElement('audio', 'mmp-audio');
   _audio.hidden = true;
   _audio.preload = 'metadata';
@@ -370,7 +429,7 @@ function buildPlayer(container) {
   }, { signal: _events.signal });
 
   dropArea.append(artFrame, details, controls, uploadLabel, _status, queueHeading, _queueList);
-  panel.append(header, dropArea);
+  panel.append(header, miniBar, dropArea);
   wrapper.appendChild(panel);
   container.appendChild(wrapper);
   _wrapper = wrapper;
@@ -420,6 +479,7 @@ const musicPlayerToy = {
     _styleEl = null;
     _wrapper?.remove();
     _wrapper = null;
+    _playerPanel = null;
     _killSelf = null;
     _audio = null;
     _artwork = null;
@@ -429,6 +489,9 @@ const musicPlayerToy = {
     _album = null;
     _queueList = null;
     _playButton = null;
+    _miniPlayButton = null;
+    _miniTitle = null;
+    _minimizeButton = null;
     _seekInput = null;
     _currentTime = null;
     _duration = null;
